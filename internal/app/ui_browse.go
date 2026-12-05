@@ -263,7 +263,7 @@ func (a *app) cardRow(c *ui.Context, sec *music.Section, r browseRow, cols int) 
 				a.stationCard(c.Key(sec.Stations[i].ID), &sec.Stations[i])
 			case rowLinks:
 				l := &sec.Links[i]
-				if a.coverCard(c.Key(l.Page), l.Title, l.ImageURL, l.Subtitle, nil) {
+				if a.coverCard(c.Key(l.Page), l.Title, l.ImageURL, l.Subtitle, false, nil) {
 					a.open(route{page: pageBrowse, id: l.Page})
 				}
 			}

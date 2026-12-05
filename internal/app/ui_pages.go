@@ -162,7 +162,15 @@ func (a *app) emptyHome(c *ui.Context) {
 func (a *app) playlistCard(c *ui.Context, pl *music.Playlist) {
 	lib := a.library
 	id := pl.ID
-	if a.coverCard(c, pl.Name, pl.ImageURL, playlistLine(pl), func() { a.loadPlaylist(lib, id, true) }) {
+	ours := false
+	if cached := lib.playlists[id]; cached != nil {
+		ours, _ = a.listPlaying(cached.Tracks)
+	}
+	play := func() { a.loadPlaylist(lib, id, true) }
+	if ours {
+		play = a.pl.TogglePlay
+	}
+	if a.coverCard(c, pl.Name, pl.ImageURL, playlistLine(pl), ours, play) {
 		a.open(route{page: pagePlaylist, id: id})
 	}
 }
@@ -183,14 +191,15 @@ func playlistLine(pl *music.Playlist) string {
 
 // coverCard is a playlist's card, or a show's or a station's: its cover over
 // its name and a line under that. The button on the cover, if there's something
-// for it to call, calls play; it reports whether the rest was clicked.
-func (a *app) coverCard(c *ui.Context, name, cover, sub string, play func()) bool {
-	return a.coverCardWith(c, name, cover, iconNote, sub, play)
+// for it to call, calls play — the card's own being what plays, it pauses
+// instead, which ours says. It reports whether the rest was clicked.
+func (a *app) coverCard(c *ui.Context, name, cover, sub string, ours bool, play func()) bool {
+	return a.coverCardWith(c, name, cover, iconNote, sub, ours, play)
 }
 
 // coverCardWith is a card that shows icon if there's no cover to show, as a
 // source needn't have one.
-func (a *app) coverCardWith(c *ui.Context, name, cover string, icon *ui.SVG, sub string, play func()) bool {
+func (a *app) coverCardWith(c *ui.Context, name, cover string, icon *ui.SVG, sub string, ours bool, play func()) bool {
 	p := a.pal
 	// From the top: a grid stretches the cards of a row as tall as the
 	// tallest, whose name or line under it takes two lines.
@@ -214,7 +223,7 @@ func (a *app) coverCardWith(c *ui.Context, name, cover string, icon *ui.SVG, sub
 				})
 			}
 			if play != nil {
-				a.coverPlayButton(c, hovered, play)
+				a.coverPlayButton(c, hovered, ours && a.pl.Playing(), play)
 			}
 		})
 		ui.Text(c, name).FontSize(13).FontWeight(500).MaxLines(2).LineHeight(1.35)
@@ -239,10 +248,15 @@ func (a *app) coverFill(c *ui.Context, url string, px int, radius float32) {
 }
 
 // coverPlayButton plays a playlist or a show from its card, without
-// opening it.
-func (a *app) coverPlayButton(c *ui.Context, shown bool, play func()) {
+// opening it. The card's own being what plays, its icon goes over to a
+// pause, and it pauses instead of starting the list over.
+func (a *app) coverPlayButton(c *ui.Context, shown, playing bool, play func()) {
+	label := T("Play")
+	if playing {
+		label = T("Pause")
+	}
 	b := ui.ButtonBase(c.Key("play")).Absolute().Bottom(10).Right(10).Size(38, 38).Radius(999).Center().
-		Background(a.pal.accent).TextColor(ui.RGB(255, 255, 255)).Label(T("Play")).FocusRing(false).
+		Background(a.pal.accent).TextColor(ui.RGB(255, 255, 255)).Label(label).FocusRing(false).
 		Shadow(0, 4, 12, 0, ui.RGBA(0, 0, 0, 0.3))
 	pose := ui.Pose{Fade: 1, Scale: 0.8, Y: 6}
 	if shown || b.Hovered() {
@@ -252,7 +266,7 @@ func (a *app) coverPlayButton(c *ui.Context, shown bool, play func()) {
 		}
 	}
 	b.AnimatePose(pose, ui.Snappy)
-	b.Children(func() { ui.Icon(c, iconPlay).Size(15, 15).Margin(0, 0, 0, 2) })
+	b.Children(func() { playPause(c, b, playing, 15) })
 	if b.Clicked() {
 		play()
 	}

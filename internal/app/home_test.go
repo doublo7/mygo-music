@@ -58,6 +58,42 @@ func TestHomeShowsTheSourcesSections(t *testing.T) {
 	}
 }
 
+// A playlist card's play button goes with what plays, as the feature card's
+// does: while the card's playlist plays, the button pauses it instead of
+// starting the playlist over. It kept saying play, and another click began
+// the playlist again from its first song. (#198)
+func TestPlaylistCardPlayToggles(t *testing.T) {
+	a := newTestApp()
+	tracks := sourced(song("1", "一", "甲"), song("2", "二", "乙"), song("3", "三", "丙"))
+	a.home = &music.Browse{Sections: []music.Section{{
+		Title:     "Made for you",
+		Playlists: []music.Playlist{{ID: "p1", Name: "Daily Mix", Tracks: tracks}},
+	}}}
+	a.libs[0].playlists["p1"] = &music.Playlist{ID: "p1", Tracks: tracks}
+	tt := ui.NewTester(a.view, 1200, 800)
+	tt.Frame()
+	if err := tt.Click("Play"); err != nil {
+		t.Fatal(err)
+	}
+	if cur := a.pl.Current(); cur == nil || cur.ID != "1" {
+		t.Fatalf("playing %+v", cur)
+	}
+	// While its playlist plays, the card's button pauses it.
+	if err := tt.Click("Pause"); err != nil {
+		t.Fatal(err)
+	}
+	if a.pl.Playing() || a.pl.Current().ID != "1" {
+		t.Errorf("playing %v, %+v", a.pl.Playing(), a.pl.Current())
+	}
+	// Paused, it goes on from where it was.
+	if err := tt.Click("Play"); err != nil {
+		t.Fatal(err)
+	}
+	if !a.pl.Playing() || a.pl.Current().ID != "1" {
+		t.Errorf("playing %v, %+v", a.pl.Playing(), a.pl.Current())
+	}
+}
+
 // browseApp's source answers with a page of what a page is called, which the
 // test finds in asked.
 func browseApp() (*app, chan func(), chan string) {

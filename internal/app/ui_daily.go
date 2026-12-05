@@ -31,7 +31,7 @@ func (a *app) featureCard(c *ui.Context, sec *music.Section, pageID string, at i
 	art := a.art.get(sized(songs[0].Album.ImageURL, 600), true)
 	card := ui.ButtonBase(c.Key("daily")).Height(dailyHeight).Radius(dailyRadius).FocusRing(false).Label(sec.Title).TextColor(white)
 	hovered := card.Hovered()
-	ours, playing := a.dailyPlaying(songs)
+	ours, playing := a.listPlaying(songs)
 
 	// The cover's colors, eased in as it loads.
 	deep, rich, glow := dailyColors(art)
@@ -168,9 +168,9 @@ const dailyRate = 60
 // far out as out.
 func recordOut(out float32) float32 { return 30 + 46*out }
 
-// dailyPlaying reports whether songs are what plays, and whether they play now
+// listPlaying reports whether songs are what plays, and whether they play now
 // rather than paused.
-func (a *app) dailyPlaying(songs []music.Track) (ours, playing bool) {
+func (a *app) listPlaying(songs []music.Track) (ours, playing bool) {
 	q, cur := a.pl.Queue(), a.pl.Current()
 	if cur == nil || len(q) != len(songs) || len(q) == 0 || q[0].ID != songs[0].ID || q[len(q)-1].ID != songs[len(q)-1].ID {
 		return false, false

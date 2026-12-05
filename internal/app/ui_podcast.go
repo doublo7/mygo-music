@@ -335,7 +335,15 @@ func (a *app) showsPage(c *ui.Context) {
 func (a *app) showCard(c *ui.Context, show *music.Show) {
 	id := show.ID
 	lib := a.library
-	if a.coverCardWith(c, show.Name, show.ImageURL, iconPodcast, show.Publisher, func() { a.playShow(lib, id) }) {
+	ours := false
+	if d := lib.shows[id]; d != nil && d.page.loaded {
+		ours, _ = a.listPlaying(d.episodes)
+	}
+	play := func() { a.playShow(lib, id) }
+	if ours {
+		play = a.pl.TogglePlay
+	}
+	if a.coverCardWith(c, show.Name, show.ImageURL, iconPodcast, show.Publisher, ours, play) {
 		a.open(route{page: pageShow, id: id})
 	}
 }
