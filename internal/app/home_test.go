@@ -94,6 +94,38 @@ func TestPlaylistCardPlayToggles(t *testing.T) {
 	}
 }
 
+// A playlist page's play button goes with what plays too, as the card's
+// does: while the page's list plays, the button pauses it instead of
+// starting the list over. (#198)
+func TestPlaylistPagePlayToggles(t *testing.T) {
+	a := newTestApp()
+	tracks := sourced(song("1", "一", "甲"), song("2", "二", "乙"), song("3", "三", "丙"))
+	a.playlists["10"] = &music.Playlist{ID: "10", Name: "Evening Walks", Tracks: tracks}
+	a.route = route{page: pagePlaylist, src: "fake", id: "10"}
+	tt := ui.NewTester(a.view, 1200, 800)
+	tt.Frame()
+	if err := tt.Click("Play"); err != nil {
+		t.Fatal(err)
+	}
+	if cur := a.pl.Current(); cur == nil || cur.ID != "1" {
+		t.Fatalf("playing %+v", cur)
+	}
+	// While its list plays, the page's button pauses it.
+	if err := tt.Click("Pause"); err != nil {
+		t.Fatal(err)
+	}
+	if a.pl.Playing() || a.pl.Current().ID != "1" {
+		t.Errorf("playing %v, %+v", a.pl.Playing(), a.pl.Current())
+	}
+	// Paused, it goes on from where it was.
+	if err := tt.Click("Play"); err != nil {
+		t.Fatal(err)
+	}
+	if !a.pl.Playing() || a.pl.Current().ID != "1" {
+		t.Errorf("playing %v, %+v", a.pl.Playing(), a.pl.Current())
+	}
+}
+
 // browseApp's source answers with a page of what a page is called, which the
 // test finds in asked.
 func browseApp() (*app, chan func(), chan string) {

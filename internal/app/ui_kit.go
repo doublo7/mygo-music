@@ -124,8 +124,10 @@ func roundButton(c *ui.Context, size float32, color ui.Color, label string) ui.E
 	return b
 }
 
-// pillButton is a rounded button with an icon and a label.
-func pillButton(c *ui.Context, icon *ui.SVG, label string, bg, fg ui.Color) ui.Element {
+// pillBase is a pill button without what it shows inside: its height and
+// padding, a background that brightens under the pointer, and the give of
+// a press.
+func pillBase(c *ui.Context, bg, fg ui.Color) ui.Element {
 	b := ui.ButtonBase(c).Height(36).PaddingX(18).Gap(8).Radius(999).AlignItems(ui.Center).TextColor(fg)
 	fill := bg
 	if b.Hovered() {
@@ -137,6 +139,12 @@ func pillButton(c *ui.Context, icon *ui.SVG, label string, bg, fg ui.Color) ui.E
 		pose.Scale = 0.96
 	}
 	b.AnimatePose(pose, ui.Snappy)
+	return b
+}
+
+// pillButton is a rounded button with an icon and a label.
+func pillButton(c *ui.Context, icon *ui.SVG, label string, bg, fg ui.Color) ui.Element {
+	b := pillBase(c, bg, fg)
 	b.Children(func() {
 		if icon != nil {
 			ui.Icon(c, icon).Size(14, 14)

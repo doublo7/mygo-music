@@ -326,14 +326,32 @@ func (a *app) playlistHeader(c *ui.Context, pl *music.Playlist) {
 }
 
 // playButtons are the buttons of a page that play what it lists, in order or
-// shuffled.
+// shuffled. The play one goes with what plays, as a card's does: the page's
+// own list playing, it pauses instead of starting the list over, and paused,
+// it goes on from where it was.
 func (a *app) playButtons(c *ui.Context, tracks []music.Track) {
 	p := a.pal
-	if pillButton(c.Key("play"), iconPlay, T("Play"), p.accent, p.onAccent).Clicked() {
+	ours, playing := a.listPlaying(tracks)
+	label := T("Play")
+	play := func() {
 		if a.pl.Shuffle() {
 			a.pl.ToggleShuffle()
 		}
 		a.pl.PlayQueue(tracks, firstPlayable(tracks))
+	}
+	if playing {
+		label = T("Pause")
+	}
+	if ours {
+		play = a.pl.TogglePlay
+	}
+	b := pillBase(c.Key("play"), p.accent, p.onAccent)
+	b.Children(func() {
+		playPause(c, b, playing, 14)
+		ui.Text(c, label).FontSize(14).FontWeight(600).SingleLine()
+	})
+	if b.Clicked() {
+		play()
 	}
 	if pillButton(c.Key("shuffle"), iconShuffle, T("Shuffle"), p.hover.Over(p.bg), p.text).Clicked() {
 		a.pl.PlayShuffled(tracks)
