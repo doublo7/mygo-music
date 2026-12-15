@@ -225,7 +225,9 @@ func (a *app) stationCard(st *music.Station) {
 	lib := a.library
 	stCopy := *st
 	play := func() { a.playStation(lib, &stCopy) }
-	a.coverCardWith(st.Name, st.ImageURL, iconRadio, st.Description, play, play).Key(st.ID)
+	// While the station plays, the button pauses it.
+	ours := ui.NewMemo(func() bool { return a.ps.radio.Get() == radioName(lib.id, &stCopy) })
+	a.coverCardWith(st.Name, st.ImageURL, iconRadio, st.Description, ours, play, play).Key(st.ID)
 }
 
 var (

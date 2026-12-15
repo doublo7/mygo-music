@@ -288,7 +288,7 @@ func (a *app) cardRow(sec *music.Section, r browseRow, cols int) {
 			case rowLinks:
 				l := &sec.Links[i]
 				page := l.Page
-				a.coverCard(l.Title, l.ImageURL, l.Subtitle, nil, func() {
+				a.coverCard(l.Title, l.ImageURL, l.Subtitle, nil, nil, func() {
 					a.open(route{page: pageBrowse, id: page})
 				}).Key(page)
 			}

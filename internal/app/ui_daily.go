@@ -40,7 +40,7 @@ func (a *app) featureCard(sec *music.Section, pageID string, at int, now time.Ti
 	ours := ui.NewMemo(func() bool {
 		a.ps.queueRev.Get()
 		a.ps.track.Get()
-		o, _ := a.dailyPlaying(songs)
+		o, _ := a.listPlaying(songs)
 		return o
 	})
 	playing := ui.NewMemo(func() bool {
@@ -248,9 +248,9 @@ const dailyRate = 60
 // far out as out.
 func recordOut(out float32) float32 { return 30 + 46*out }
 
-// dailyPlaying reports whether songs are what plays, and whether they play now
+// listPlaying reports whether songs are what plays, and whether they play now
 // rather than paused.
-func (a *app) dailyPlaying(songs []music.Track) (ours, playing bool) {
+func (a *app) listPlaying(songs []music.Track) (ours, playing bool) {
 	q, cur := a.pl.Queue(), a.pl.Current()
 	if cur == nil || len(q) != len(songs) || len(q) == 0 || q[0].ID != songs[0].ID || q[len(q)-1].ID != songs[len(q)-1].ID {
 		return false, false

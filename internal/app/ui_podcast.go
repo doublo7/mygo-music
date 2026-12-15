@@ -381,7 +381,17 @@ func (a *app) showsPage() {
 func (a *app) showCard(show *music.Show) {
 	id := show.ID
 	lib := a.library
-	a.coverCardWith(show.Name, show.ImageURL, iconPodcast, show.Publisher, func() { a.playShow(lib, id) }, func() {
+	// While the show's loaded episodes play, the button pauses them.
+	ours := ui.NewMemo(func() bool {
+		a.ps.queueRev.Get()
+		a.ps.track.Get()
+		if d := lib.shows[id]; d != nil && d.page.loaded {
+			o, _ := a.listPlaying(d.episodes)
+			return o
+		}
+		return false
+	})
+	a.coverCardWith(show.Name, show.ImageURL, iconPodcast, show.Publisher, ours, func() { a.playShow(lib, id) }, func() {
 		a.open(route{page: pageShow, id: id})
 	}).Key(id)
 }
